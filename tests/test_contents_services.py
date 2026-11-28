@@ -283,6 +283,33 @@ async def test_untrack_parcel_drops_the_contents(hass):
     assert entry.options[CONF_PARCELS] == []
 
 
+async def test_untrack_parcel_drops_the_contents_of_an_entry_that_is_not_loaded(
+    hass, hass_storage
+):
+    entry = await _setup(hass, [ACTIVE_CODE])
+    await _call(
+        hass,
+        "update_contents",
+        {CONF_TRACKING_CODE: ACTIVE_CODE, "contents": "Running shoes"},
+    )
+    key = STORE_KEY % entry.entry_id
+    assert hass_storage[key]["data"]["by_code"] == {ACTIVE_CODE: "Running shoes"}
+    entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+
+    await _call(hass, "untrack_parcel", {CONF_TRACKING_CODE: ACTIVE_CODE})
+
+    assert entry.options[CONF_PARCELS] == []
+    assert hass_storage[key]["data"]["by_code"] == {}
+
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await _call(hass, "track_parcel", {CONF_TRACKING_CODE: ACTIVE_CODE})
+
+    assert _contents(entry, ACTIVE_CODE) is None
+
+
 async def test_a_stored_value_survives_a_restart_of_the_entry(hass, hass_storage):
     entry = await _setup(hass, [ACTIVE_CODE])
     await _call(
