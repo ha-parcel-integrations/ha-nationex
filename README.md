@@ -51,6 +51,7 @@ A custom Home Assistant integration that tracks your [Nationex](https://nationex
 - A Nationex tracking number: 9 digits for a shipment, or 11 digits for one
   parcel of it. It is in the shipping confirmation email. No account is needed.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace (recommended)
@@ -66,6 +67,7 @@ Or click the button below to open it directly in the Marketplace:
 ### Manual
 
 Copy `custom_components/nationex` into your `config/custom_components/` folder and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
