@@ -7,7 +7,11 @@ from unittest.mock import AsyncMock, MagicMock
 import aiohttp
 import pytest
 
-from custom_components.nationex.api import NationexApiClient, NationexApiError
+from custom_components.nationex.api import (
+    NationexApiClient,
+    NationexApiError,
+    NationexBlockedError,
+)
 from custom_components.nationex.const import MAX_RESPONSE_BYTES
 
 from .payloads import (
@@ -112,6 +116,17 @@ async def test_challenge_403_is_transport_error(caplog):
         await NationexApiClient(_session(403, html)).async_get_parcel(CODE)
     assert err.value.status_code == 403
     assert "bot-protection" in caplog.text
+
+
+async def test_firewall_block_warns_once(caplog):
+    html = "<html><head><title>Request Blocked: Policy Violation</title></head></html>"
+    client = NationexApiClient(_session(403, html))
+    with caplog.at_level(logging.WARNING):
+        for _ in range(2):
+            with pytest.raises(NationexBlockedError) as err:
+                await client.async_get_parcel(CODE)
+    assert err.value.status_code == 403
+    assert caplog.text.count("refusing connections from your network") == 1
 
 
 async def test_plain_403_is_transport_error_without_warning(caplog):

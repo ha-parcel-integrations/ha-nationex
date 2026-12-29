@@ -13,6 +13,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.nationex.api import (
     NationexApiError,
+    NationexBlockedError,
     NationexShipmentMismatchError,
 )
 from custom_components.nationex.const import (
@@ -87,6 +88,22 @@ async def test_update_not_found_shows_pending_placeholder(hass):
     assert len(data) == 1
     assert data[0]["barcode"] == OTHER_CODE
     assert data[0]["status"] == ParcelStatus.UNKNOWN
+
+
+async def test_firewall_block_fails_the_poll_without_a_line_per_parcel(hass, caplog):
+    entry = _entry_with(
+        [{CONF_TRACKING_CODE: ACTIVE_CODE}, {CONF_TRACKING_CODE: OTHER_CODE}]
+    )
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.side_effect = NationexBlockedError(
+        "refused", status_code=403
+    )
+    coordinator = NationexCoordinator(hass, client, entry)
+
+    with pytest.raises(UpdateFailed):
+        await coordinator._async_update_data()
+    assert "fetch failed" not in caplog.text
 
 
 async def test_update_keeps_cached_payload_on_error(hass):

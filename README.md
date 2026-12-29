@@ -15,6 +15,8 @@ A custom Home Assistant integration that tracks your [Nationex](https://nationex
 
 > **Good to know.** Built from delivered parcels only. States such as returns, refusals, holds, cancellations and partner hand-offs, and shipments with several parcels, have not been seen yet. When Nationex reports a status, scan or field this integration does not know, it falls back to the newest scan it does recognise, shows `unknown` if there is none, and logs one warning that names the status or code, never the values. Please [open an issue](https://github.com/ha-parcel-integrations/ha-nationex/issues/new?template=unrecognised_status.yml) when you see it.
 
+> **Outside North America?** Nationex may refuse connections from outside North America. Tracking then does not work from your network, see [Troubleshooting](#troubleshooting).
+
 ## Contents
 
 - [Features](#features)
@@ -190,6 +192,7 @@ logger:
 ## Troubleshooting
 
 - **A parcel shows `unknown`** — Nationex does not know the number (yet, or any more: old shipments are removed), or it was mistyped. It will pick up automatically once Nationex lists it.
+- **A warning says Nationex is refusing connections from your network or country** — the Nationex website blocks your connection, which has been seen from outside North America. Check whether [nationex.com](https://nationex.com) opens in a browser on the same network. Your tracking numbers are kept, and updates resume by themselves once Nationex allows the connection again.
 - **A warning says "Unrecognised Nationex" status, scan code or field** — please [open an issue](https://github.com/ha-parcel-integrations/ha-nationex/issues/new?template=unrecognised_status.yml) with the logged line so the mapping can be extended.
 
 ## Related integrations

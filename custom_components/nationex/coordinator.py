@@ -19,7 +19,12 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import NationexApiClient, NationexApiError, NationexShipmentMismatchError
+from .api import (
+    NationexApiClient,
+    NationexApiError,
+    NationexBlockedError,
+    NationexShipmentMismatchError,
+)
 from .const import (
     CONF_INCLUDE_HISTORY,
     CONF_PARCELS,
@@ -324,7 +329,9 @@ class NationexCoordinator(DataUpdateCoordinator[list[dict]]):
                     saw_429 = True
                     if result.retry_after is not None:
                         retry_afters.append(result.retry_after)
-                _LOGGER.warning("Nationex fetch failed for %s: %s", code, result)
+                # The client already logged one warning for the whole connection.
+                if not isinstance(result, NationexBlockedError):
+                    _LOGGER.warning("Nationex fetch failed for %s: %s", code, result)
                 cached = self._raw_cache.get(code)
                 if cached is not None:
                     raws_by_code[code] = cached

@@ -18,6 +18,7 @@ _CHALLENGE = re.compile(
     r"_cf_chl_opt|cf-turnstile|<title>\s*(?:Just a moment|Attention Required)",
     re.IGNORECASE,
 )
+_BLOCK_PAGE = re.compile(r"<title>\s*Request Blocked", re.IGNORECASE)
 _NOT_FOUND_CODE = 404
 # The site answers a missing route with its own 404 too; only the tracking
 # backend's 404 means the number is unknown.
@@ -55,6 +56,10 @@ class NationexShipmentMismatchError(NationexApiError):
     """Raised when the reply is for another shipment than the number asked for."""
 
 
+class NationexBlockedError(NationexApiError):
+    """Raised when the site's firewall refuses this connection."""
+
+
 def _is_challenge(text: str) -> bool:
     return _CHALLENGE.search(text) is not None
 
@@ -65,6 +70,16 @@ def _warn_challenge() -> None:
         "Nationex answered with a bot-protection page instead of tracking "
         "data. If this persists, open an issue: %s",
         NEW_ISSUE_URL,
+    )
+
+
+def _warn_blocked() -> None:
+    warn_once(
+        "blocked",
+        "Nationex is refusing connections from your network or country, so "
+        "parcels cannot be updated. Your tracking numbers are not the cause. "
+        "Updates resume by themselves once Nationex allows the connection "
+        "again",
     )
 
 
@@ -110,8 +125,8 @@ class NationexApiClient:
         number as unknown. Anything inconclusive raises
         :class:`NationexApiError` so the last good data is kept, with
         :class:`NationexShipmentMismatchError` for a reply about another
-        shipment; network
-        errors propagate as ``aiohttp.ClientError``.
+        shipment and :class:`NationexBlockedError` when the site refuses this
+        connection; network errors propagate as ``aiohttp.ClientError``.
         """
         url = TRACKING_API_URL.format(tracking_code=tracking_code)
         async with self._session.get(
@@ -129,9 +144,13 @@ class NationexApiClient:
                     "HTTP 429", status_code=429, retry_after=retry_after
                 )
             if response.status == 403:
-                if _is_challenge(
-                    (await _read_capped(response)).decode(errors="replace")
-                ):
+                refusal = (await _read_capped(response)).decode(errors="replace")
+                if _BLOCK_PAGE.search(refusal):
+                    _warn_blocked()
+                    raise NationexBlockedError(
+                        "connection refused by the site's firewall", status_code=403
+                    )
+                if _is_challenge(refusal):
                     _warn_challenge()
             if response.status == _NOT_FOUND_CODE:
                 if _is_unknown_number(

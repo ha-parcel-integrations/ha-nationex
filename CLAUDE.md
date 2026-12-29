@@ -58,6 +58,11 @@ you act in one of these areas:
   for a route that no longer exists, every other error reply, a challenge
   page, a redirect or a 4xx/5xx is a transport error, so the last good data
   is kept when the route moves again.
+- **The site's firewall can refuse a whole network or country.** Its block
+  page is a transport error with one warning for the connection, no line per
+  parcel and no issue link: nothing in the request is wrong. Do not work around
+  it with browser headers or a proxy. Live checks need a North American
+  connection while the block stands.
 - **A reply about another shipment is not a failed poll.** The service also
   answers some non-tracking numbers with the shipment they belong to. That
   code keeps its last good data, or shows the `unknown` placeholder, instead
